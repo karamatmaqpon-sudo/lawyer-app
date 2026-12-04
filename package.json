@@ -1,0 +1,13 @@
+{
+  "name": "lawyer-app",
+  "version": "1.0.0",
+  "description": "No build step. Plain HTML/JS, so Vercel hosts it as a static site.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

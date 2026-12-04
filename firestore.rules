@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function junior(owner) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/invites/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/invites/$(request.auth.token.email)).data.owner == owner;
+    }
+
+    // Lawyer's data. Owner: full access. Invited junior: no fees/expenses, no delete.
+    match /users/{owner}/{col}/{id} {
+      allow read, create, update: if request.auth != null && (request.auth.uid == owner || (junior(owner) && col != 'payments'));
+      allow delete: if request.auth != null && request.auth.uid == owner;
+    }
+
+    // Public visiting card: anyone can read, only the owner can write.
+    match /profiles/{slug} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+
+    // Junior invitations, keyed by lowercase email.
+    match /invites/{email} {
+      allow read: if request.auth != null && (request.auth.token.email == email || resource.data.owner == request.auth.uid);
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+  }
+}
