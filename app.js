@@ -1,10 +1,10 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,addDoc,setDoc,doc,deleteDoc,onSnapshot,getDoc,query,where,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeFirestore,collection,addDoc,setDoc,doc,deleteDoc,onSnapshot,getDoc,query,where,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js";
 import {LAWS} from "./laws.js";
 
-const auth=getAuth(initializeApp(firebaseConfig)),db=getFirestore();
+const fbApp=initializeApp(firebaseConfig),auth=getAuth(fbApp),db=initializeFirestore(fbApp,{experimentalAutoDetectLongPolling:true});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safe=u=>/^https?:\/\//.test(u)?esc(u):"#";
@@ -115,6 +115,7 @@ function render(){
  const keep=document.activeElement?.id=="q";
  document.documentElement.lang=lang;document.documentElement.dir=lang=="ur"?"rtl":"ltr";
  $("#nav").innerHTML=(role=="owner"?NAVO:NAVO.filter(k=>!["payments","team","profile"].includes(k))).map(k=>`<button class="${k==view?"on":""}" data-a=nav data-v=${k}>${t(k)}</button>`).join("");
+ document.documentElement.style.setProperty("--nh",$("#nav").offsetHeight+"px");
  $("#lg").textContent=t("lang");$("#lo").textContent=t("out");
  $("#main").innerHTML=V[view]();
  if(keep){const i=$("#q");i.focus();i.setSelectionRange(999,999)}
@@ -195,25 +196,35 @@ document.addEventListener("click",async e=>{
  else if(a=="rminv")await deleteDoc(doc(db,"invites",i));
  else if(a=="delact"){const n=prompt("Exact Act name to remove:");if(!n)return;const r=data.laws.filter(l=>l.act==n);if(!r.length)return alert("Not found");if(!confirm(r.length+" sections will be deleted. Continue?"))return;for(let k=0;k<r.length;k+=400){const w=writeBatch(db);r.slice(k,k+400).forEach(l=>w.delete(doc(db,"users",ws,"laws",l.id)));await w.commit()}}
  else if(a=="in"||a=="reg"){
+  const old=b.textContent;b.disabled=true;b.textContent="Please wait...";$("#err").textContent="";
   try{await(a=="in"?signInWithEmailAndPassword:createUserWithEmailAndPassword)(auth,$("#em").value,$("#pw").value)}
   catch(x){$("#err").textContent=x.message}
+  b.disabled=false;b.textContent=old;
  }
 });
 $("#main").addEventListener("input",e=>{if(e.target.id=="q"){q=e.target.value;render()}});
 
+function begin(w,r){
+ unsubs.forEach(f=>f());unsubs=[];
+ ws=w;role=r;data=Object.fromEntries(COLS.map(c=>[c,[]]));prof=null;invites=[];
+ if(r!="owner"&&["payments","team","profile"].includes(view))view="dash";
+ COLS.filter(c=>r=="owner"||c!="payments").forEach(c=>unsubs.push(onSnapshot(collection(db,"users",w,c),s=>{data[c]=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>console.error(e))));
+ if(r=="owner"){
+  unsubs.push(onSnapshot(query(collection(db,"invites"),where("owner","==",uid)),s=>{invites=s.docs.map(d=>({id:d.id}));render()},e=>console.error(e)));
+  unsubs.push(onSnapshot(query(collection(db,"profiles"),where("owner","==",uid)),s=>{const d=s.docs[0];prof=d?{id:d.id,...d.data()}:null;render()},e=>console.error(e)));
+ }
+ render();
+}
 if(pub)showPub();else onAuthStateChanged(auth,async u=>{
  unsubs.forEach(f=>f());unsubs=[];
  if(!u){uid=ws=null;$("#app").hidden=true;$("#auth").hidden=false;return}
+ me=(u.email||"").toLowerCase();uid=u.uid;
+ $("#auth").hidden=true;$("#app").hidden=false;
+ begin(u.uid,"owner");
  let inv=null;
- try{const d=await getDoc(doc(db,"invites",(u.email||"").toLowerCase()));if(d.exists())inv=d.data()}catch(x){}
+ try{const d=await getDoc(doc(db,"invites",me));if(d.exists())inv=d.data()}catch(x){}
  if(inv&&inv.owner!=u.uid){
   if(!u.emailVerified){await sendEmailVerification(u).catch(()=>{});alert("Verify your email using the link we sent, then log in again.");signOut(auth);return}
-  role="junior";ws=inv.owner;
- }else{role="owner";ws=u.uid}
- me=(u.email||"").toLowerCase();uid=u.uid;if(!NAVO.includes(view)||(role!="owner"&&["payments","team","profile"].includes(view)))view="dash";
- $("#auth").hidden=true;$("#app").hidden=false;
- COLS.filter(c=>role=="owner"||c!="payments").forEach(c=>unsubs.push(onSnapshot(collection(db,"users",ws,c),s=>{data[c]=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>console.error(e))));
- if(role=="owner")unsubs.push(onSnapshot(query(collection(db,"invites"),where("owner","==",uid)),s=>{invites=s.docs.map(d=>({id:d.id}));render()},e=>console.error(e)));
- if(role=="owner")unsubs.push(onSnapshot(query(collection(db,"profiles"),where("owner","==",uid)),s=>{const d=s.docs[0];prof=d?{id:d.id,...d.data()}:null;render()},e=>console.error(e)));
- render();
+  begin(inv.owner,"junior");
+ }
 });
