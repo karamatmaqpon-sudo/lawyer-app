@@ -94,7 +94,7 @@ function profileView(){
  return `<div class=card>${pubHtml(prof)}</div><div class=card><b>${esc(link)}</b><div class=act style="margin-top:8px"><button data-a=copy data-u="${esc(link)}">Copy link</button><a class="b wa" target=_blank rel=noopener href="https://wa.me/?text=${encodeURIComponent(link)}">WhatsApp</a><button class=g data-a=pform>${t("edit")}</button></div></div>`;
 }
 async function showPub(){
- $("#pub").hidden=false;
+ $("#ld").hidden=true;$("#pub").hidden=false;
  try{const d=await getDoc(doc(db,"profiles",pub.toLowerCase()));$("#pub").innerHTML=d.exists()?`<main><div class=card>${pubHtml(d.data())}</div></main>`:"<main><p>Profile not found.</p></main>"}
  catch(x){$("#pub").innerHTML="<main><p>Could not load profile.</p></main>"}
 }
@@ -197,9 +197,10 @@ document.addEventListener("click",async e=>{
  else if(a=="delact"){const n=prompt("Exact Act name to remove:");if(!n)return;const r=data.laws.filter(l=>l.act==n);if(!r.length)return alert("Not found");if(!confirm(r.length+" sections will be deleted. Continue?"))return;for(let k=0;k<r.length;k+=400){const w=writeBatch(db);r.slice(k,k+400).forEach(l=>w.delete(doc(db,"users",ws,"laws",l.id)));await w.commit()}}
  else if(a=="in"||a=="reg"){
   const old=b.textContent;b.disabled=true;b.textContent="Please wait...";$("#err").textContent="";
+  const tm=setTimeout(()=>{$("#err").textContent="Taking long. Check your internet, VPN or ad blocker, then try again."},10000);
   try{await(a=="in"?signInWithEmailAndPassword:createUserWithEmailAndPassword)(auth,$("#em").value,$("#pw").value)}
   catch(x){$("#err").textContent=x.message}
-  b.disabled=false;b.textContent=old;
+  clearTimeout(tm);b.disabled=false;b.textContent=old;
  }
 });
 $("#main").addEventListener("input",e=>{if(e.target.id=="q"){q=e.target.value;render()}});
@@ -216,6 +217,7 @@ function begin(w,r){
  render();
 }
 if(pub)showPub();else onAuthStateChanged(auth,async u=>{
+ $("#ld").hidden=true;
  unsubs.forEach(f=>f());unsubs=[];
  if(!u){uid=ws=null;$("#app").hidden=true;$("#auth").hidden=false;return}
  me=(u.email||"").toLowerCase();uid=u.uid;
