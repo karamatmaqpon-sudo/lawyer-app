@@ -43,7 +43,19 @@ pre{white-space:pre-wrap;font:inherit;margin:4px 0 0}
  <label>Email<input id="em" type="email" autocomplete="username"></label>
  <label>Password<input id="pw" type="password" autocomplete="current-password"></label>
  <p id="err" style="color:var(--bad)"></p>
- <button data-a="in">Login</button> <button class="g" data-a="reg">Create account</button>
+ <button data-a="in">Login</button> <button class="g" data-a="showreg">Register</button>
+</div>
+<div id="reg" hidden style="max-width:360px;margin:50px auto;padding:0 16px">
+ <h1>Register</h1><p id="regnote" class="mut"></p>
+ <label>Full name<input id="rn" autocomplete="name"></label>
+ <label>Email<input id="re" type="email" autocomplete="username"></label>
+ <label>Password (6 or more letters)<input id="rp" type="password" autocomplete="new-password"></label>
+ <p id="rerr" style="color:var(--bad)"></p>
+ <button data-a="reg">Register</button> <button class="g" data-a="back">Back to login</button>
+</div>
+<div id="wait" hidden style="max-width:420px;margin:90px auto;padding:0 16px;text-align:center">
+ <h2 id="wt"></h2><p id="wm" class="mut"></p>
+ <button data-a="refresh">Check again</button> <button class="g" data-a="out">Logout</button>
 </div>
 <div id="app" hidden>
  <header><b>Lawyer Diary</b><span><button class="g" id="lg" data-a="lang"></button> <button class="g" id="lo" data-a="out"></button></span></header>

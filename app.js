@@ -11,17 +11,18 @@ const safe=u=>/^https?:\/\//.test(u)?esc(u):"#";
 const today=()=>new Date().toLocaleDateString("en-CA");
 const fmt=n=>Number(n||0).toLocaleString();
 const pub=new URLSearchParams(location.search).get("p");
+const MSG={"auth/invalid-email":"Email likhein, jaise ali@gmail.com (khaali ya ghalat hai).","auth/missing-password":"Password likhein (kam az kam 6 harf).","auth/weak-password":"Password kam az kam 6 harf ka rakhein.","auth/email-already-in-use":"Ye email pehle se registered hai. Login dabayein.","auth/invalid-credential":"Email ya password ghalat hai.","auth/user-not-found":"Is email ka account nahi hai. Create account dabayein.","auth/wrong-password":"Password ghalat hai.","auth/network-request-failed":"Internet ka masla hai. Dobara koshish karein.","auth/too-many-requests":"Bohat koshishen ho gayin. Thori der baad try karein."};
 const COLS=["cases","clients","hearings","payments","tasks","laws","filings"];
 const NAVO=["dash","cases","clients","diary","hearings","filings","payments","tasks","laws","profile","team"];
-let lang=localStorage.lang||"en",view="dash",q="",uid=null,ws=null,role="owner",invites=[],me="",prof=null,photo="",unsubs=[],data=Object.fromEntries(COLS.map(c=>[c,[]]));
+let lang=localStorage.lang||"en",view="dash",q="",uid=null,ws=null,role="owner",staff=[],me="",su=null,mode="",regName="",hasAdmin=true,prof=null,photo="",unsubs=[],data=Object.fromEntries(COLS.map(c=>[c,[]]));
 
 const TX={
 en:{dash:"Dashboard",cases:"Cases",clients:"Clients",diary:"Hearing diary",hearings:"Hearing notes",payments:"Fees and expenses",tasks:"Tasks",laws:"Laws and rules",
- profile:"Profile",filings:"Filings",tom:"Tomorrow's hearings",notif:"Enable notifications",cal:"Add to calendar",wit:"Witness message",mine:"My tasks",msg:"Edit the message, then OK to open WhatsApp",done:"Done",team:"Team",imp:"Import text",delact:"Remove an Act",invh:"Clerk's email",invn:"Your clerk or junior creates an account with this email and verifies it. They can add cases, clients, hearings and filings, and see only the tasks you assign to them. No fees, no delete.",add:"+ Add",edit:"Edit",del:"Delete",save:"Save",cancel:"Cancel",search:"Search",out:"Logout",lang:"اردو",wa:"WhatsApp reminder",none:"Nothing here yet. Use + Add.",conf:"Delete this?",
+ profile:"Profile",filings:"Filings",tom:"Tomorrow's hearings",notif:"Enable notifications",cal:"Add to calendar",wit:"Witness message",mine:"My tasks",msg:"Edit the message, then OK to open WhatsApp",done:"Done",appr:"Approve",rej:"Reject",blk:"Block",pendreq:"staff request(s) waiting for your approval",team:"Team",imp:"Import text",delact:"Remove an Act",invh:"Clerk's email",invn:"Clerks and staff register themselves from the login page. They cannot open the app until you approve them here. Approved staff can add cases, clients, hearings and filings, and see only the tasks assigned to them. No fees, no delete.",add:"+ Add",edit:"Edit",del:"Delete",save:"Save",cancel:"Cancel",search:"Search",out:"Logout",lang:"اردو",wa:"WhatsApp reminder",none:"Nothing here yet. Use + Add.",conf:"Delete this?",
  act:"Active cases",tod:"Hearings today",pend:"Fees pending",rec:"Fees received",exp:"Expenses",open:"Open tasks",up:"Upcoming hearings",
  lawnote:"The built-in list has headings only. Add the official text with + Add and check it against pakistancode.gov.pk."},
 ur:{dash:"ڈیش بورڈ",cases:"کیسز",clients:"موکل",diary:"پیشیوں کی ڈائری",hearings:"سماعت نوٹس",payments:"فیس و اخراجات",tasks:"کام",laws:"قانون و قواعد",
- profile:"پروفائل",filings:"فائلنگ",tom:"کل کی پیشیاں",notif:"نوٹیفکیشن آن کریں",cal:"کیلنڈر میں شامل کریں",wit:"شہادت کا پیغام",mine:"میرے کام",msg:"پیغام ٹھیک کریں، پھر OK دبائیں",done:"مکمل",team:"ٹیم",imp:"متن امپورٹ",delact:"ایکٹ ہٹائیں",invh:"کلرک کی ای میل",invn:"آپ کا کلرک یا جونیئر اسی ای میل سے اکاؤنٹ بنائے اور تصدیق کرے۔ وہ کیسز، موکل، سماعت اور فائلنگ شامل کر سکتا ہے اور صرف آپ کے دیے ہوئے کام دیکھتا ہے۔ فیس نظر نہیں آتی اور حذف نہیں کر سکتا۔",add:"+ نیا",edit:"ترمیم",del:"حذف",save:"محفوظ کریں",cancel:"منسوخ",search:"تلاش کریں",out:"لاگ آؤٹ",lang:"English",wa:"واٹس ایپ یاد دہانی",none:"ابھی کچھ موجود نہیں۔ + نیا دبائیں۔",conf:"حذف کریں؟",
+ profile:"پروفائل",filings:"فائلنگ",tom:"کل کی پیشیاں",notif:"نوٹیفکیشن آن کریں",cal:"کیلنڈر میں شامل کریں",wit:"شہادت کا پیغام",mine:"میرے کام",msg:"پیغام ٹھیک کریں، پھر OK دبائیں",done:"مکمل",appr:"منظور کریں",rej:"مسترد",blk:"بلاک",pendreq:"اسٹاف درخواستیں آپ کی منظوری کی منتظر ہیں",team:"ٹیم",imp:"متن امپورٹ",delact:"ایکٹ ہٹائیں",invh:"کلرک کی ای میل",invn:"کلرک اور اسٹاف لاگ اِن صفحے سے خود رجسٹر کرتے ہیں۔ جب تک آپ یہاں منظوری نہ دیں وہ ایپ نہیں کھول سکتے۔ منظور شدہ اسٹاف کیسز، موکل، سماعت اور فائلنگ شامل کر سکتا ہے اور صرف اپنے دیے گئے کام دیکھتا ہے۔ فیس نظر نہیں آتی اور حذف نہیں کر سکتا۔",add:"+ نیا",edit:"ترمیم",del:"حذف",save:"محفوظ کریں",cancel:"منسوخ",search:"تلاش کریں",out:"لاگ آؤٹ",lang:"English",wa:"واٹس ایپ یاد دہانی",none:"ابھی کچھ موجود نہیں۔ + نیا دبائیں۔",conf:"حذف کریں؟",
  act:"فعال کیسز",tod:"آج کی پیشیاں",pend:"باقی فیس",rec:"وصول شدہ فیس",exp:"اخراجات",open:"باقی کام",up:"آنے والی پیشیاں",
  lawnote:"بلٹ اِن فہرست میں صرف عنوانات ہیں۔ + نیا سے سرکاری متن شامل کریں اور pakistancode.gov.pk سے تصدیق کریں۔"}};
 const t=k=>TX[lang][k]||k;
@@ -55,6 +56,8 @@ const none=`<p class=mut>${t("none")}</p>`;
 const stat=(l,v)=>`<div class=card><small>${l}</small><h2>${v}</h2></div>`;
 
 const tmr=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString("en-CA")};
+const staffMails=()=>staff.filter(x=>x.status=="approved").map(x=>x.email);
+const ORD={pending:0,approved:1,blocked:2,rejected:3};
 const mine=x=>!x.assignee||x.assignee==me;
 function wa(c){
  const cu=rec("clients",c.client);
@@ -79,6 +82,7 @@ function laws(){
  const all=[...LAWS,...data.laws].filter(l=>w.every(x=>`${l.act} ${l.sec} ${l.title} ${l.text||""}`.toLowerCase().includes(x))).sort((a,b)=>(w.length==1&&String(b.sec).toLowerCase()==w[0])-(w.length==1&&String(a.sec).toLowerCase()==w[0])).slice(0,80);
  return bar("laws")+all.map(l=>l.id?item("laws",l):`<div class=card>${R.laws(l).filter(Boolean).map((x,i)=>`<div class="${i?"mut":""}">${x}</div>`).join("")}</div>`).join("")+`<p class=note>${t("lawnote")}</p>`;
 }
+const pendBox=()=>{const n=staff.filter(x=>x.status=="pending").length;return n?`<div class=card style="border-left:4px solid var(--acc)"><b>${n} ${t("pendreq")}</b> <button data-a=nav data-v=team>${t("team")}</button></div>`:""};
 const tomBox=()=>{const r=data.cases.filter(c=>c.next==tmr());return r.length?`<div class=card style="border-left:4px solid var(--bad)"><b>${t("tom")}</b>${r.map(c=>`<div>${esc(c.no)} ${esc(c.title)} <span class=mut>${esc(c.court)}</span></div>`).join("")}</div>`:""};
 const notifBtn=()=>("Notification" in window&&Notification.permission=="default")?`<p><button class=g data-a=notif>${t("notif")}</button></p>`:"";
 function notify(){try{if(!("Notification" in window)||Notification.permission!="granted")return;const k="n"+today(),n=data.cases.filter(c=>c.next==tmr()||c.next==today());if(n.length&&!localStorage[k]){localStorage[k]=1;new Notification("Lawyer Diary",{body:n.map(c=>c.no).join(", ")})}}catch(x){}}
@@ -106,15 +110,15 @@ function profileForm(){
  $("#dlg").showModal();
 }
 const V={
-dash:()=>`<div class=grid>${stat(t("act"),data.cases.filter(c=>c.status=="Active").length)}${stat(t("tod"),data.cases.filter(c=>c.next==today()).length)}${role=="owner"?stat(t("pend"),fmt(sum("Fee agreed")-sum("Fee received")))+stat(t("rec"),fmt(sum("Fee received")))+stat(t("exp"),fmt(sum("Expense"))):""}${stat(t("open"),data.tasks.filter(x=>x.done!="Yes"&&(role=="owner"||mine(x))).length)}</div>${notifBtn()}${tomBox()}<h3>${t("up")}</h3>${diary(5)}`,
-diary:()=>diary(),laws,profile:()=>profileView(),team:()=>`<div class=card><label>${t("invh")}<input id=ie type=email placeholder="junior@gmail.com"></label><button data-a=inv>${t("add")}</button><p class=note>${t("invn")}</p></div>`+invites.map(x=>`<div class="card item"><div>${esc(x.id)}</div><div class=act><button class=r data-a=rminv data-i="${esc(x.id)}">${t("del")}</button></div></div>`).join(""),
+dash:()=>`<div class=grid>${stat(t("act"),data.cases.filter(c=>c.status=="Active").length)}${stat(t("tod"),data.cases.filter(c=>c.next==today()).length)}${role=="owner"?stat(t("pend"),fmt(sum("Fee agreed")-sum("Fee received")))+stat(t("rec"),fmt(sum("Fee received")))+stat(t("exp"),fmt(sum("Expense"))):""}${stat(t("open"),data.tasks.filter(x=>x.done!="Yes"&&(role=="owner"||mine(x))).length)}</div>${pendBox()}${notifBtn()}${tomBox()}<h3>${t("up")}</h3>${diary(5)}`,
+diary:()=>diary(),laws,profile:()=>profileView(),team:()=>`<div class=card><b>${t("team")}</b><p class=note>${t("invn")}</p></div>`+(staff.length?[...staff].sort((a,b)=>(ORD[a.status]??9)-(ORD[b.status]??9)).map(x=>`<div class="card item"><div><b>${esc(x.name)}</b> <span class=tag>${esc(x.status)}</span><div class=mut>${esc(x.email)}</div></div><div class=act>${x.status!="approved"?`<button data-a=stf data-k=approved data-i="${x.id}">${t("appr")}</button>`:`<button class=g data-a=stf data-k=blocked data-i="${x.id}">${t("blk")}</button>`}${x.status=="pending"?`<button class=g data-a=stf data-k=rejected data-i="${x.id}">${t("rej")}</button>`:""}<button class=r data-a=delstaff data-i="${x.id}">${t("del")}</button></div></div>`).join(""):none),
 cases:()=>list("cases"),filings:()=>list("filings"),clients:()=>list("clients"),hearings:()=>list("hearings"),payments:()=>list("payments"),tasks:()=>list("tasks")};
 
 function render(){
  if(!uid)return;
  const keep=document.activeElement?.id=="q";
  document.documentElement.lang=lang;document.documentElement.dir=lang=="ur"?"rtl":"ltr";
- $("#nav").innerHTML=(role=="owner"?NAVO:NAVO.filter(k=>!["payments","team","profile"].includes(k))).map(k=>`<button class="${k==view?"on":""}" data-a=nav data-v=${k}>${t(k)}</button>`).join("");
+ $("#nav").innerHTML=(role=="owner"?NAVO:NAVO.filter(k=>!["payments","team","profile"].includes(k))).map(k=>`<button class="${k==view?"on":""}" data-a=nav data-v=${k}>${t(k)}${k=="team"&&staff.some(x=>x.status=="pending")?" ("+staff.filter(x=>x.status=="pending").length+")":""}</button>`).join("");
  document.documentElement.style.setProperty("--nh",$("#nav").offsetHeight+"px");
  $("#lg").textContent=t("lang");$("#lo").textContent=t("out");
  $("#main").innerHTML=V[view]();
@@ -128,7 +132,7 @@ function form(col,id){
  $("#f").innerHTML=`<h3>${t(col)}</h3>`+S[col].map(([k,lab,ty])=>{
   const v=esc(r[k]);
   if(Array.isArray(ty))return `<label>${lab}<select name=${k}>${ty.map(o=>`<option ${o==r[k]?"selected":""}>${o}</option>`).join("")}</select></label>`;
-  if(typeof ty=="string"&&ty[0]=="@"){const c=ty.slice(1);return `<label>${lab}<select name=${k}><option value="">-</option>${(c=="team"?[...invites.map(x=>x.id),...(r[k]&&!invites.some(x=>x.id==r[k])?[r[k]]:[])].map(x=>({id:x,name:x})):data[c]).map(o=>`<option value="${o.id}" ${o.id==r[k]?"selected":""}>${esc(c=="cases"?o.no+" "+o.title:o.name)}</option>`).join("")}</select></label>`}
+  if(typeof ty=="string"&&ty[0]=="@"){const c=ty.slice(1);return `<label>${lab}<select name=${k}><option value="">-</option>${(c=="team"?[...staffMails(),...(r[k]&&!staffMails().includes(r[k])?[r[k]]:[])].map(x=>({id:x,name:x})):data[c]).map(o=>`<option value="${o.id}" ${o.id==r[k]?"selected":""}>${esc(c=="cases"?o.no+" "+o.title:o.name)}</option>`).join("")}</select></label>`}
   if(ty=="area")return `<label>${lab}<textarea name=${k} rows=4>${v}</textarea></label>`;
   return `<label>${lab}<input name=${k} type="${ty||"text"}" value="${v}"></label>`;
  }).join("")+`<button>${t("save")}</button> <button type=button class=g data-a=x>${t("cancel")}</button>`;
@@ -192,14 +196,20 @@ document.addEventListener("click",async e=>{
   const d=b.dataset.k=="w"?`Assalam o Alaikum ${cu.name}, case ${cs.no} ki tarikh ${cs.next||""} ko shahadat (gawahi) hai. Barae meherbani ${cs.court||""} me waqt par hazir hon.`:`Assalam o Alaikum ${cu.name}, aap ke case ${cs.no} (${cs.title}) ki agli tarikh ${cs.next||""} hai. ${cs.court||""}`;
   const m=prompt(t("msg"),d);if(m)window.open("https://wa.me/"+p+"?text="+encodeURIComponent(m),"_blank","noopener");
  }
- else if(a=="inv"){const em=$("#ie").value.trim().toLowerCase();if(em)try{await setDoc(doc(db,"invites",em),{owner:uid,createdAt:Date.now()})}catch(x){alert(x.message)}}
- else if(a=="rminv")await deleteDoc(doc(db,"invites",i));
+ else if(a=="stf")await setDoc(doc(db,"staff",i),{status:b.dataset.k},{merge:true});
+ else if(a=="delstaff"){if(confirm(t("conf")))await deleteDoc(doc(db,"staff",i))}
  else if(a=="delact"){const n=prompt("Exact Act name to remove:");if(!n)return;const r=data.laws.filter(l=>l.act==n);if(!r.length)return alert("Not found");if(!confirm(r.length+" sections will be deleted. Continue?"))return;for(let k=0;k<r.length;k+=400){const w=writeBatch(db);r.slice(k,k+400).forEach(l=>w.delete(doc(db,"users",ws,"laws",l.id)));await w.commit()}}
+ else if(a=="showreg"){$("#auth").hidden=true;$("#reg").hidden=false;$("#rerr").textContent="";$("#regnote").textContent=hasAdmin?"Clerk / staff registration. You can use the app only after the admin approves you.":"No admin exists yet. This first account becomes the admin (the advocate)."}
+ else if(a=="back"){$("#reg").hidden=true;$("#auth").hidden=false}
+ else if(a=="refresh")location.reload();
  else if(a=="in"||a=="reg"){
-  const old=b.textContent;b.disabled=true;b.textContent="Please wait...";$("#err").textContent="";
-  const tm=setTimeout(()=>{$("#err").textContent="Taking long. Check your internet, VPN or ad blocker, then try again."},10000);
-  try{await(a=="in"?signInWithEmailAndPassword:createUserWithEmailAndPassword)(auth,$("#em").value,$("#pw").value)}
-  catch(x){$("#err").textContent=x.message}
+  const reg=a=="reg",em=(reg?$("#re"):$("#em")).value.trim(),pw=(reg?$("#rp"):$("#pw")).value,er=$(reg?"#rerr":"#err");
+  er.textContent="";
+  if(reg){regName=$("#rn").value.trim();if(!regName){er.textContent="Naam likhein.";return}}
+  const old=b.textContent;b.disabled=true;b.textContent="Please wait...";
+  const tm=setTimeout(()=>{er.textContent="Taking long. Check your internet, VPN or ad blocker, then try again."},10000);
+  try{await(reg?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,em,pw)}
+  catch(x){er.textContent=MSG[x.code]||x.message}
   clearTimeout(tm);b.disabled=false;b.textContent=old;
  }
 });
@@ -207,26 +217,37 @@ $("#main").addEventListener("input",e=>{if(e.target.id=="q"){q=e.target.value;re
 
 function begin(w,r){
  unsubs.forEach(f=>f());unsubs=[];
- ws=w;role=r;data=Object.fromEntries(COLS.map(c=>[c,[]]));prof=null;invites=[];
+ ws=w;role=r;data=Object.fromEntries(COLS.map(c=>[c,[]]));prof=null;staff=[];
  if(r!="owner"&&["payments","team","profile"].includes(view))view="dash";
  COLS.filter(c=>r=="owner"||c!="payments").forEach(c=>unsubs.push(onSnapshot(collection(db,"users",w,c),s=>{data[c]=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>console.error(e))));
  if(r=="owner"){
-  unsubs.push(onSnapshot(query(collection(db,"invites"),where("owner","==",uid)),s=>{invites=s.docs.map(d=>({id:d.id}));render()},e=>console.error(e)));
+  unsubs.push(onSnapshot(collection(db,"staff"),s=>{staff=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>console.error(e)));
   unsubs.push(onSnapshot(query(collection(db,"profiles"),where("owner","==",uid)),s=>{const d=s.docs[0];prof=d?{id:d.id,...d.data()}:null;render()},e=>console.error(e)));
  }
  render();
 }
+async function getAdmin(){try{const d=await getDoc(doc(db,"settings","admin"));return d.exists()?d.data().uid:null}catch(e){return null}}
+function showWait(st){
+ unsubs.forEach(f=>f());unsubs=[];mode="wait";
+ $("#app").hidden=true;$("#auth").hidden=true;$("#reg").hidden=true;$("#wait").hidden=false;
+ $("#wt").textContent=st=="pending"?"Waiting for admin approval":st=="error"?"Could not check your access":"Access not allowed";
+ $("#wm").textContent=st=="pending"?"Your registration is received. You can use the app after the admin approves you. This page opens by itself once you are approved.":st=="error"?"Check your internet and press Check again.":"The admin has not allowed access for this account. Please contact the admin.";
+}
 if(pub)showPub();else onAuthStateChanged(auth,async u=>{
  $("#ld").hidden=true;
- unsubs.forEach(f=>f());unsubs=[];
- if(!u){uid=ws=null;$("#app").hidden=true;$("#auth").hidden=false;return}
+ unsubs.forEach(f=>f());unsubs=[];if(su){su();su=null}mode="";
+ if(!u){uid=ws=null;$("#app").hidden=true;$("#wait").hidden=true;$("#reg").hidden=true;$("#auth").hidden=false;hasAdmin=!!(await getAdmin());return}
  me=(u.email||"").toLowerCase();uid=u.uid;
- $("#auth").hidden=true;$("#app").hidden=false;
- begin(u.uid,"owner");
- let inv=null;
- try{const d=await getDoc(doc(db,"invites",me));if(d.exists())inv=d.data()}catch(x){}
- if(inv&&inv.owner!=u.uid){
-  if(!u.emailVerified){await sendEmailVerification(u).catch(()=>{});alert("Verify your email using the link we sent, then log in again.");signOut(auth);return}
-  begin(inv.owner,"junior");
- }
+ $("#auth").hidden=true;$("#reg").hidden=true;
+ let a=await getAdmin();
+ if(!a){try{await setDoc(doc(db,"settings","admin"),{uid:u.uid});a=u.uid}catch(e){a=await getAdmin()}}
+ if(!a)return showWait("error");
+ if(a==u.uid){mode="owner";$("#wait").hidden=true;$("#app").hidden=false;begin(u.uid,"owner");return}
+ showWait("pending");
+ su=onSnapshot(doc(db,"staff",u.uid),async d=>{
+  if(!d.exists()){try{await setDoc(doc(db,"staff",u.uid),{name:regName||me,email:me,status:"pending",createdAt:Date.now()})}catch(e){showWait("error")}return}
+  const st=d.data().status;
+  if(st=="approved"){if(mode!="staff"){mode="staff";$("#wait").hidden=true;$("#app").hidden=false;begin(a,"junior")}}
+  else showWait(st);
+ },()=>showWait("error"));
 });

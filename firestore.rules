@@ -2,33 +2,45 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function junior(owner) {
+    // The admin (the advocate) is the first account that logs in.
+    function adminExists() { return exists(/databases/$(database)/documents/settings/admin); }
+    function adminUid() { return get(/databases/$(database)/documents/settings/admin).data.uid; }
+    function isAdmin() { return request.auth != null && adminExists() && adminUid() == request.auth.uid; }
+    function approvedStaff() {
       return request.auth != null
-        && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/invites/$(request.auth.token.email))
-        && get(/databases/$(database)/documents/invites/$(request.auth.token.email)).data.owner == owner;
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.status == 'approved';
     }
 
-    // Lawyer's data. Owner: full access. Invited junior: no fees/expenses, no delete.
+    // Lawyer's data lives under the admin's uid. Approved staff: no fees/expenses, no delete.
     match /users/{owner}/{col}/{id} {
-      allow read, create, update: if request.auth != null && (request.auth.uid == owner || (junior(owner) && col != 'payments'));
-      allow delete: if request.auth != null && request.auth.uid == owner;
+      allow read, create, update: if request.auth != null && adminExists() && owner == adminUid()
+        && (request.auth.uid == owner || (approvedStaff() && col != 'payments'));
+      allow delete: if isAdmin() && request.auth.uid == owner;
     }
 
-    // Public visiting card: anyone can read, only the owner can write.
+    // Marks who the admin is. Anyone can check it exists, only the first account can create it, nobody can change it.
+    match /settings/{name} {
+      allow get: if true;
+      allow create: if name == 'admin' && request.auth != null && !adminExists()
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Staff registrations. A person creates their own pending request; only the admin can approve, block or delete.
+    match /staff/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid && adminExists() && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // Public visiting card: anyone can read, only the admin can write.
     match /profiles/{slug} {
       allow read: if true;
-      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
-      allow update: if request.auth != null && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
-    }
-
-    // Junior invitations, keyed by lowercase email.
-    match /invites/{email} {
-      allow read: if request.auth != null && (request.auth.token.email == email || resource.data.owner == request.auth.uid);
-      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
-      allow update: if request.auth != null && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow create: if isAdmin() && request.resource.data.owner == request.auth.uid;
+      allow update: if isAdmin() && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;
+      allow delete: if isAdmin() && resource.data.owner == request.auth.uid;
     }
   }
 }
