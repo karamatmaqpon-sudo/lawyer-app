@@ -34,9 +34,32 @@ dialog{border:0;border-radius:10px;width:min(520px,94vw);max-height:92vh}
 .mut{color:var(--mut)}.note{font-size:14px;color:var(--mut);margin-top:12px}
 .ph{width:120px;height:120px;border-radius:50%;object-fit:cover}
 h3{margin:14px 0 2px;font-size:16px}
+.gv{transform-origin:190px 62px;animation:hit 1.4s ease-in-out infinite}
+.im{opacity:0;animation:imp 1.4s ease-in-out infinite}
+@keyframes hit{0%,25%{transform:rotate(26deg)}45%{transform:rotate(-8deg)}52%{transform:rotate(2deg)}60%{transform:rotate(-8deg)}100%{transform:rotate(26deg)}}
+@keyframes imp{0%,42%{opacity:0}46%{opacity:1}75%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.gv{animation:none;transform:rotate(-8deg)}.im{animation:none;opacity:1}}
 pre{white-space:pre-wrap;font:inherit;margin:4px 0 0}
 </style></head><body>
-<div id="ld" style="text-align:center;margin-top:90px;padding:0 16px"><b>Lawyer Diary</b><p class="mut">Loading...</p><p id="ldm" class="note"></p></div>
+<div id="ld" style="text-align:center;margin-top:60px;padding:0 16px"><svg viewBox="0 -30 220 215" width="190" role="img" aria-label="Loading" style="overflow:visible;display:block;margin:0 auto 10px">
+ <g class="im" fill="none" stroke="#16211d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M30 100 L40 82 L50 98 L62 74 L70 92"/><path d="M150 96 L160 76 L168 92 L180 80"/>
+ </g>
+ <path d="M40 108 L100 122 L100 146 L40 132 Z" fill="#16211d"/>
+ <path d="M100 122 L160 108 L160 132 L100 146 Z" fill="#16211d"/>
+ <path d="M44 112 L100 125" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+ <path d="M40 108 L100 94 L160 108 L100 122 Z" fill="#f2b632" stroke="#16211d" stroke-width="4" stroke-linejoin="round"/>
+ <path d="M84 108 Q100 102 118 106" fill="none" stroke="#16211d" stroke-width="2.5" stroke-linecap="round"/>
+ <g class="gv">
+  <rect x="130" y="56" width="62" height="12" rx="6" fill="#16211d"/>
+  <rect x="168" y="53" width="9" height="18" rx="3" fill="#f2b632" stroke="#16211d" stroke-width="3"/>
+  <rect x="58" y="38" width="64" height="46" rx="10" fill="#16211d"/>
+  <rect x="70" y="38" width="9" height="46" fill="#f2b632"/>
+  <rect x="82" y="38" width="3" height="46" fill="#fff"/>
+  <rect x="101" y="38" width="9" height="46" fill="#f2b632"/>
+  <rect x="122" y="52" width="10" height="20" rx="3" fill="#f2b632" stroke="#16211d" stroke-width="3"/>
+ </g>
+</svg><b>Lawyer Diary</b><p id="ldm" class="note"></p></div>
 <script>setTimeout(function(){var l=document.getElementById("ld");if(l&&!l.hidden)document.getElementById("ldm").textContent="Still loading. Check your internet, turn off VPN or ad blocker (uBlock) for this site, then refresh. Press F12 and open Console to see the error."},8000)</script>
 <script>
 function showFail(m){var ids=["app","auth","reg","wait","pub"];for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e&&!e.hidden)return}
