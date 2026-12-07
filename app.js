@@ -4,7 +4,7 @@ import {initializeFirestore,collection,addDoc,setDoc,doc,deleteDoc,onSnapshot,ge
 import {firebaseConfig} from "./firebase-config.js";
 import {LAWS} from "./laws.js";
 
-const fbApp=initializeApp(firebaseConfig),auth=getAuth(fbApp),db=initializeFirestore(fbApp,{experimentalAutoDetectLongPolling:true});
+const fbApp=initializeApp(firebaseConfig),auth=getAuth(fbApp),db=initializeFirestore(fbApp,{experimentalForceLongPolling:true});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safe=u=>/^https?:\/\//.test(u)?esc(u):"#";
@@ -14,7 +14,7 @@ const pub=new URLSearchParams(location.search).get("p");
 const MSG={"auth/invalid-email":"Email likhein, jaise ali@gmail.com (khaali ya ghalat hai).","auth/missing-password":"Password likhein (kam az kam 6 harf).","auth/weak-password":"Password kam az kam 6 harf ka rakhein.","auth/email-already-in-use":"Ye email pehle se registered hai. Login dabayein.","auth/invalid-credential":"Email ya password ghalat hai.","auth/user-not-found":"Is email ka account nahi hai. Create account dabayein.","auth/wrong-password":"Password ghalat hai.","auth/network-request-failed":"Internet ka masla hai. Dobara koshish karein.","auth/too-many-requests":"Bohat koshishen ho gayin. Thori der baad try karein."};
 const COLS=["cases","clients","hearings","payments","tasks","laws","filings"];
 const NAVO=["dash","cases","clients","diary","hearings","filings","payments","tasks","laws","profile","team"];
-let lang=localStorage.lang||"en",view="dash",q="",uid=null,ws=null,role="owner",staff=[],me="",su=null,mode="",regName="",hasAdmin=true,prof=null,photo="",unsubs=[],data=Object.fromEntries(COLS.map(c=>[c,[]]));
+let lang=localStorage.lang||"en",view="dash",q="",uid=null,ws=null,role="owner",staff=[],me="",su=null,mode="",regName="",lastErr="",hasAdmin=true,prof=null,photo="",unsubs=[],data=Object.fromEntries(COLS.map(c=>[c,[]]));
 
 const TX={
 en:{dash:"Dashboard",cases:"Cases",clients:"Clients",diary:"Hearing diary",hearings:"Hearing notes",payments:"Fees and expenses",tasks:"Tasks",laws:"Laws and rules",
@@ -226,28 +226,29 @@ function begin(w,r){
  }
  render();
 }
-async function getAdmin(){try{const d=await getDoc(doc(db,"settings","admin"));return d.exists()?d.data().uid:null}catch(e){return null}}
+const tmo=(p,ms=12000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms))]);
+async function getAdmin(){const d=await tmo(getDoc(doc(db,"settings","admin")));return d.exists()?d.data().uid:null}
 function showWait(st){
- unsubs.forEach(f=>f());unsubs=[];mode="wait";
+ $("#ld").hidden=true;unsubs.forEach(f=>f());unsubs=[];mode="wait";
  $("#app").hidden=true;$("#auth").hidden=true;$("#reg").hidden=true;$("#wait").hidden=false;
  $("#wt").textContent=st=="pending"?"Waiting for admin approval":st=="error"?"Could not check your access":"Access not allowed";
- $("#wm").textContent=st=="pending"?"Your registration is received. You can use the app after the admin approves you. This page opens by itself once you are approved.":st=="error"?"Check your internet and press Check again.":"The admin has not allowed access for this account. Please contact the admin.";
+ $("#wm").textContent=st=="pending"?"Your registration is received. You can use the app after the admin approves you. This page opens by itself once you are approved.":st=="error"?"Check your internet and press Check again."+(lastErr?" (Reason: "+lastErr+")":""):"The admin has not allowed access for this account. Please contact the admin.";
 }
 if(pub)showPub();else onAuthStateChanged(auth,async u=>{
- $("#ld").hidden=true;
  unsubs.forEach(f=>f());unsubs=[];if(su){su();su=null}mode="";
- if(!u){uid=ws=null;$("#app").hidden=true;$("#wait").hidden=true;$("#reg").hidden=true;$("#auth").hidden=false;hasAdmin=!!(await getAdmin());return}
+ if(!u){uid=ws=null;$("#ld").hidden=true;$("#app").hidden=true;$("#wait").hidden=true;$("#reg").hidden=true;$("#auth").hidden=false;try{hasAdmin=!!(await getAdmin())}catch(e){hasAdmin=true}return}
  me=(u.email||"").toLowerCase();uid=u.uid;
- $("#auth").hidden=true;$("#reg").hidden=true;
- let a=await getAdmin();
- if(!a){try{await setDoc(doc(db,"settings","admin"),{uid:u.uid});a=u.uid}catch(e){a=await getAdmin()}}
+ $("#auth").hidden=true;$("#reg").hidden=true;$("#ld").hidden=false;$("#ldm").textContent="";
+ let a=null;
+ try{a=await getAdmin();if(!a){await tmo(setDoc(doc(db,"settings","admin"),{uid:u.uid}));a=u.uid}}
+ catch(e){lastErr=e.code||e.message;try{a=await getAdmin()}catch(e2){lastErr=e2.code||e2.message;a=null}}
  if(!a)return showWait("error");
- if(a==u.uid){mode="owner";$("#wait").hidden=true;$("#app").hidden=false;begin(u.uid,"owner");return}
+ if(a==u.uid){mode="owner";$("#ld").hidden=true;$("#wait").hidden=true;$("#app").hidden=false;begin(u.uid,"owner");return}
  showWait("pending");
  su=onSnapshot(doc(db,"staff",u.uid),async d=>{
-  if(!d.exists()){try{await setDoc(doc(db,"staff",u.uid),{name:regName||me,email:me,status:"pending",createdAt:Date.now()})}catch(e){showWait("error")}return}
+  if(!d.exists()){try{await tmo(setDoc(doc(db,"staff",u.uid),{name:regName||me,email:me,status:"pending",createdAt:Date.now()}))}catch(e){showWait("error")}return}
   const st=d.data().status;
   if(st=="approved"){if(mode!="staff"){mode="staff";$("#wait").hidden=true;$("#app").hidden=false;begin(a,"junior")}}
   else showWait(st);
- },()=>showWait("error"));
+ },e=>{lastErr=e.code||e.message;showWait("error")});
 });

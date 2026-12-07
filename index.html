@@ -38,6 +38,12 @@ pre{white-space:pre-wrap;font:inherit;margin:4px 0 0}
 </style></head><body>
 <div id="ld" style="text-align:center;margin-top:90px;padding:0 16px"><b>Lawyer Diary</b><p class="mut">Loading...</p><p id="ldm" class="note"></p></div>
 <script>setTimeout(function(){var l=document.getElementById("ld");if(l&&!l.hidden)document.getElementById("ldm").textContent="Still loading. Check your internet, turn off VPN or ad blocker (uBlock) for this site, then refresh. Press F12 and open Console to see the error."},8000)</script>
+<script>
+function showFail(m){var ids=["app","auth","reg","wait","pub"];for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e&&!e.hidden)return}
+var l=document.getElementById("ld");l.hidden=false;document.getElementById("ldm").textContent="Error: "+m+". Replace app.js, index.html and firestore.rules together, run firebase deploy, then refresh with Ctrl+Shift+R."}
+window.addEventListener("error",function(e){showFail(e.message)});
+window.addEventListener("unhandledrejection",function(e){showFail((e.reason&&e.reason.message)||String(e.reason))});
+</script>
 <div id="auth" hidden>
  <h1>Lawyer Diary</h1>
  <label>Email<input id="em" type="email" autocomplete="username"></label>
@@ -63,5 +69,5 @@ pre{white-space:pre-wrap;font:inherit;margin:4px 0 0}
 </div>
 <div id="pub" hidden></div>
 <dialog id="dlg"><form id="f"></form></dialog>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=4"></script>
 </body></html>
